@@ -1,5 +1,5 @@
 .PHONY: help install lock upgrade sync \
-        format format-check lint lint-ci lint-fix lint-loc lint-readme lint-surface \
+        format format-check lint lint-ci lint-fix lint-loc lint-readme lint-surface lint-all \
         typecheck test test-fast test-unit test-integration test-blat test-cov \
         check ci-local precommit clean \
         dev mcp-serve \
@@ -76,6 +76,8 @@ test-cov: ## Run tests with coverage
 	uv run pytest tests -m "not integration" --cov=ucsc_link --cov-report=term-missing --cov-report=html
 
 check: format lint ## Format and lint
+
+lint-all: format-check lint-ci lint-loc lint-readme typecheck ## Run all static checks without pytest
 
 ci-local: format-check lint-ci lint-loc lint-readme lint-surface typecheck test-fast ## Fast local CI-equivalent checks
 

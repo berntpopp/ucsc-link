@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-03
+
+### Changed
+
+- Updated vendored conformance checks for RFC 3339 UTC-Z timestamps, split CI static checks (`lint-all`) from coverage runs, pinned `uv` cache/version in the conformance workflow, added workflow timeouts in `security.yml`, and removed the legacy `docker.yml` workflow.
+
 ## [0.8.0] - 2026-11-26
 
 ### Added
