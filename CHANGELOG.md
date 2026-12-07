@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-07
+
+### Changed
+
+- Refreshed `python:3.14-slim` container base image to `sha256:f57c4c23b985`.
+- Bumped runtime Python dependencies (`python-dependencies` group and `filelock` 4.2.10 to 4.3.0).
+- Pinned `container-release.yml` to `genefoundry-router` `v0.16.2`, enforced least-privilege workflow permissions, and bumped GitHub Actions.
+- Refreshed `CITATION.cff` metadata and release version.
+
 ## [0.8.1] - 2026-12-03
 
 ### Changed

@@ -6,14 +6,14 @@ cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 title: ucsc-link
 abstract: 'MCP server for the UCSC Genome Browser: curated hg38/hg19 region tracks (genes, repeats, segmental
-  duplications, phyloP conservation, ENCODE cCREs, splicing variants) and bounded reference sequence.'
+  duplications, problematic regions, conservation, cCREs), reference sequence, and BLAT / in-silico PCR.'
 type: software
 authors:
 - family-names: Popp
   given-names: Bernt
   email: bernt.popp@charite.de
   affiliation: Charité – Universitätsmedizin Berlin
-version: 0.8.1
+version: 0.8.2
 license: MIT
 repository-code: https://github.com/berntpopp/ucsc-link
 url: https://genefoundry.org
@@ -31,4 +31,4 @@ keywords:
 - model-context-protocol
 - ucsc-genome-browser
 - variant-annotation
-date-released: '2026-11-13'
+date-released: '2026-12-03'
