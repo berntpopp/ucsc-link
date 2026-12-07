@@ -81,7 +81,7 @@ def test_overlay_follows_the_deploy_contract_shapes() -> None:
     compose = _load_compose(ROOT / "docker" / "docker-compose.npm.yml")
     # Unnamed, Compose prefixes the project name: a project rename starts gfServer empty.
     assert compose["volumes"]["ucsc-blat"] == {"name": "ucsc-blat-hg38-kent-v479-r2"}
-    assert IMAGE.startswith("${GF_IMAGE:-${UCSC_LINK_IMAGE:?")
+    assert IMAGE == "${GF_IMAGE:-${UCSC_LINK_IMAGE}}"
     assert {s["image"] for s in NPM.values()} == {IMAGE}
     ipam = compose["networks"]["ucsc_link_internal_net"]["ipam"]
     assert ipam == {"config": [{"subnet": "${GF_INTERNAL_SUBNET:-10.251.12.0/28}"}]}
