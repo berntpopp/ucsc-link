@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-07
+
+### Fixed
+
+- Aligned `docker/docker-compose.npm.yml` image templates with Deploy Contract Standard v1 (C3: `${GF_IMAGE:-${UCSC_LINK_IMAGE}}` without nested `:?`) so `validate-deployed-overlay` passes.
+
 ## [0.8.2] - 2026-12-07
 
 ### Changed
