@@ -1,23 +1,37 @@
 """Release workflow pins must track the trusted fleet revisions.
 
-The router pin lives only in the workflows, so a Dependabot bump needs no test edit.
+Pins live only in the workflows, so a Dependabot bump needs no test edit.
 """
 
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SETUP_UV_SHA = "68559e99cc807c1eb7e9238fd43a15bba460eec2"
 ROUTER_REF = "berntpopp/genefoundry-router/.github/workflows/"
 PINNED = re.compile(r"@(?P<sha>[0-9a-f]{40})(?:\s+#\s*(?P<comment>.*\S))?\s*$")
-CODEQL_SHA = "33d7b85da1a04171e211befe2c739303b9a4c066"
+USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(?P<ref>[^\s@#]+)")
 
 
 def test_release_workflows_pin_the_trusted_actions() -> None:
-    workflows = ROOT / ".github" / "workflows"
-    assert SETUP_UV_SHA in (workflows / "ci.yml").read_text(encoding="utf-8")
-    security_text = (workflows / "security.yml").read_text(encoding="utf-8")
-    assert security_text.count(CODEQL_SHA) == 2
+    """Every remote action is SHA-pinned with a version comment, one SHA per action repo."""
+    used: dict[str, set[str]] = {}
+    shas: dict[str, set[str]] = {}
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            uses = USES.match(line)
+            if not uses or uses["ref"].startswith("./"):
+                continue
+            match = PINNED.search(line)
+            assert match and match["comment"], (
+                f"{path.name}:{number} must pin {uses['ref']} to a 40-hex SHA with a version comment"
+            )
+            used.setdefault(path.name, set()).add(uses["ref"])
+            shas.setdefault("/".join(uses["ref"].split("/")[:2]), set()).add(match["sha"])
+
+    assert "astral-sh/setup-uv" in used["ci.yml"]
+    assert {"github/codeql-action/init", "github/codeql-action/analyze"} <= used["security.yml"]
+    drift = {repo: sorted(pinned) for repo, pinned in shas.items() if len(pinned) > 1}
+    assert not drift, f"actions pinned to different SHAs: {drift}"
 
 
 def test_all_router_reusable_workflows_use_one_immutable_trusted_builder() -> None:
