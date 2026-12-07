@@ -31,4 +31,4 @@ permissions:
 
 jobs:
   container-ci:
-    uses: berntpopp/genefoundry-router/.github/workflows/_container-ci.yml@a5531cae3b8e69bd218ec6ca02c41eb160f6411d # genefoundry-router v0.13.17
+    uses: berntpopp/genefoundry-router/.github/workflows/_container-ci.yml@1036947aa48dc48c8371d64a83c4bc513bca2bce # genefoundry-router v0.16.2
