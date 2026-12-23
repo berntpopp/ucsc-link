@@ -142,6 +142,13 @@ class UcscSettings(BaseModel):
     cache_ttl_s: StrictInt = Field(
         default=3600, ge=0, le=86_400, description="In-process response cache TTL (seconds)."
     )
+    cache_max_bytes: StrictInt = Field(
+        # Parsed JSON is several times its raw size; the entry count alone does not bound memory.
+        default=16 * 1024 * 1024,
+        ge=1,
+        le=1024 * 1024 * 1024,
+        description="Raw response bytes the cache may hold; oldest entries are evicted first.",
+    )
     cache_maxsize: StrictInt = Field(
         default=512, ge=1, le=10_000, description="In-process response cache entries."
     )
@@ -257,6 +264,7 @@ class ServerSettings(BaseSettings):
             "max_retries",
             "max_response_bytes",
             "cache_ttl_s",
+            "cache_max_bytes",
             "cache_maxsize",
         ):
             raw = parsed.get(name)

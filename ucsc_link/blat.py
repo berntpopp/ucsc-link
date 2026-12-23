@@ -214,6 +214,13 @@ def parse_pcr_fasta(
     return products
 
 
+async def _kill_group(proc: asyncio.subprocess.Process) -> None:
+    """SIGKILL the process group of ``proc`` (started as a session leader) and reap it."""
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(proc.pid, signal.SIGKILL)
+    await proc.wait()
+
+
 class BlatService:
     """BLAT / isPcr against the configured per-assembly gfServers."""
 
@@ -269,10 +276,11 @@ class BlatService:
             )
             try:
                 _, err = await asyncio.wait_for(proc.communicate(), self.settings.timeout_s)
+            except asyncio.CancelledError:  # the caller went away: leave no orphan behind
+                await _kill_group(proc)
+                raise
             except TimeoutError:
-                with contextlib.suppress(ProcessLookupError):
-                    os.killpg(proc.pid, signal.SIGKILL)
-                await proc.wait()
+                await _kill_group(proc)
                 raise UpstreamUnavailableError(
                     f"{Path(args[0]).name} did not finish within "
                     f"{self.settings.timeout_s:g} s; try a shorter query.",
@@ -389,11 +397,14 @@ class BlatService:
                         stdin=DEVNULL,
                         stdout=DEVNULL,
                         stderr=DEVNULL,
+                        start_new_session=True,
                     )
                     try:
                         ready = await asyncio.wait_for(proc.wait(), 5) == 0
+                    except asyncio.CancelledError:
+                        await _kill_group(proc)
+                        raise
                     except TimeoutError:
-                        proc.kill()
-                        await proc.wait()
+                        await _kill_group(proc)
             report[db] = {"data_on_disk": data, "server_ready": ready, "available": ready}
         return report
