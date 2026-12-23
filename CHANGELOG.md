@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-23
+
+### Fixed
+
+- `--transport stdio` ignored SIGTERM and SIGINT, so the process kept running; both now end it.
+- A redirect loop or an undecodable upstream body is reported as `upstream_unavailable` instead of `internal`.
+- The in-process response cache was bounded by entry count only and could outgrow the container memory limit; it now also has a budget of raw response bytes (`UCSC_LINK_UCSC__CACHE_MAX_BYTES`, default 16 MiB).
+- Cancelling a BLAT, in-silico PCR or diagnostics call kills its Kent subprocess; before, the process kept running after its concurrency slot was released.
+
+### Changed
+
+- Upgrade the locked dependency set (`fastapi` 0.168, `fastmcp` 4.2.11, `mcp` 2.4, `uvicorn` 0.58, `ruff` 0.17.8, `mypy` 2.5, `filelock` 4.7) and `github/codeql-action` 4.39.6.
+- The container security workflow has a job timeout.
+
 ## [0.8.3] - 2026-12-07
 
 ### Fixed
