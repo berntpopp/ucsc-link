@@ -163,3 +163,23 @@ async def test_concurrent_identical_calls_share_one_upstream_request(
     results = await asyncio.gather(*(client.get_json("/getData/track", PARAMS) for _ in range(3)))
     assert route.call_count == 1
     assert all(r["track"] == "rmsk" for r in results)
+
+
+@respx.mock(base_url=BASE)
+async def test_redirect_loop_is_upstream_unavailable(
+    respx_mock: respx.MockRouter, client: UcscClient
+) -> None:
+    respx_mock.route().mock(return_value=httpx.Response(302, headers={"location": "/loop"}))
+    with pytest.raises(UpstreamUnavailableError):
+        await client.get_json("/getData/track", PARAMS)
+
+
+@respx.mock(base_url=BASE)
+async def test_cache_is_bounded_by_bytes_not_entries(respx_mock: respx.MockRouter) -> None:
+    c = UcscClient(fast_settings().model_copy(update={"cache_max_bytes": 200}))
+    respx_mock.route().mock(return_value=httpx.Response(200, json={"x": "x" * 60}))
+    for i in range(5):
+        await c.get_json("/getData/track", {"start": i})
+    assert 0 < c._cache_bytes <= 200 and 0 < len(c._cache) < 5
+    assert c._cache_bytes == sum(entry[3] for entry in c._cache.values())
+    await c.aclose()

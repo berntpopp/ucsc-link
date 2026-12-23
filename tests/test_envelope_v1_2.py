@@ -93,8 +93,8 @@ async def test_a_cache_hit_keeps_the_time_of_the_fetch_that_filled_it(
 ) -> None:
     await call_tool(facade, "get_reference_sequence", REGION)
     cache = ucsc_service.client._cache
-    for key, (expiry, value, _) in list(cache.items()):
-        cache[key] = (expiry, value, float(SNAPSHOT_TIME))
+    for key, (expiry, value, _, size) in list(cache.items()):
+        cache[key] = (expiry, value, float(SNAPSHOT_TIME), size)
     requests = ucsc_service.client.upstream_requests
 
     again = await call_tool(facade, "get_reference_sequence", REGION)

@@ -95,9 +95,10 @@ class UcscClient:
             max_redirects=MAX_REDIRECTS,
             event_hooks={"request": [guard]},
         )
-        # key -> (expiry, JSON, Unix time of the fetch that filled the entry)
-        self._cache: OrderedDict[str, tuple[float, dict[str, Any], float]] = OrderedDict()
-        self._inflight: dict[str, asyncio.Future[dict[str, Any]]] = {}
+        # key -> (expiry, JSON, Unix time of the fetch that filled the entry, raw body bytes)
+        self._cache: OrderedDict[str, tuple[float, dict[str, Any], float, int]] = OrderedDict()
+        self._cache_bytes = 0
+        self._inflight: dict[str, asyncio.Future[tuple[dict[str, Any], int]]] = {}
         self.upstream_requests = 0
         self.cache_hits = 0
 
@@ -108,17 +109,28 @@ class UcscClient:
     def _cache_get(self, key: str) -> dict[str, Any] | None:
         hit = self._cache.get(key)
         if hit is None or hit[0] < time.monotonic():
-            self._cache.pop(key, None)
+            self._cache_drop(key)
             return None
         self._cache.move_to_end(key)
         self.cache_hits += 1
         note_fetch(hit[2])
         return hit[1]
 
-    def _cache_put(self, key: str, value: dict[str, Any]) -> None:
-        self._cache[key] = (time.monotonic() + self.settings.cache_ttl_s, value, time.time())
-        while len(self._cache) > self.settings.cache_maxsize:
-            self._cache.popitem(last=False)
+    def _cache_drop(self, key: str) -> None:
+        old = self._cache.pop(key, None)
+        if old is not None:
+            self._cache_bytes -= old[3]
+
+    def _cache_put(self, key: str, value: dict[str, Any], size: int) -> None:
+        self._cache_drop(key)
+        expiry = time.monotonic() + self.settings.cache_ttl_s
+        self._cache[key] = (expiry, value, time.time(), size)
+        self._cache_bytes += size
+        while self._cache and (
+            len(self._cache) > self.settings.cache_maxsize
+            or self._cache_bytes > self.settings.cache_max_bytes
+        ):
+            self._cache_drop(next(iter(self._cache)))
 
     async def get_json(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
         """GET ``path`` with ``params``; return the JSON object or raise a typed error."""
@@ -131,16 +143,16 @@ class UcscClient:
         if task is None:
             task = self._inflight[key] = asyncio.ensure_future(self._fetch(path, params))
             task.add_done_callback(lambda done: self._settle(key, done))
-        data = await asyncio.shield(task)
+        data, _ = await asyncio.shield(task)
         note_fetch(time.time())
         return data
 
-    def _settle(self, key: str, task: asyncio.Future[dict[str, Any]]) -> None:
+    def _settle(self, key: str, task: asyncio.Future[tuple[dict[str, Any], int]]) -> None:
         self._inflight.pop(key, None)
         if not task.cancelled() and task.exception() is None:
-            self._cache_put(key, task.result())
+            self._cache_put(key, *task.result())
 
-    async def _fetch(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
+    async def _fetch(self, path: str, params: dict[str, Any]) -> tuple[dict[str, Any], int]:
         attempts = self.settings.max_retries + 1
         response: httpx.Response | None = None
         for attempt in range(attempts):
@@ -157,7 +169,7 @@ class UcscClient:
                     params=params,
                     max_bytes=self.settings.max_response_bytes,
                 )
-            except httpx.TimeoutException, httpx.TransportError:
+            except httpx.RequestError:  # timeout, transport, redirect loop, bad encoding
                 response = None
                 continue
             if response.status_code not in _RETRY_STATUS:
@@ -184,4 +196,4 @@ class UcscClient:
             raise UpstreamSchemaError("UCSC returned a non-JSON body.", field="response") from None
         if not isinstance(data, dict):
             raise UpstreamSchemaError("UCSC returned a non-object JSON body.", field="response")
-        return data
+        return data, len(response.content)

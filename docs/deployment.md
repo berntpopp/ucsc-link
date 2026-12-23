@@ -257,6 +257,7 @@ transport guard and browser CORS are independent controls.
 | `UCSC_LINK_UCSC__BACKOFF_BASE_S` | `2.0` | Backoff base (seconds). |
 | `UCSC_LINK_UCSC__MAX_RESPONSE_BYTES` | `16777216` | Hard cap on one upstream body (fail closed). |
 | `UCSC_LINK_UCSC__CACHE_TTL_S` | `3600` | In-process response cache TTL. |
+| `UCSC_LINK_UCSC__CACHE_MAX_BYTES` | `16777216` | Cache budget in raw response bytes; oldest entries are evicted first. |
 | `UCSC_LINK_UCSC__CACHE_MAXSIZE` | `512` | In-process response cache entries. |
 
 **Why 1/s and not 1 per 15 s.** UCSC's API help recommends at most one hit per second ("no

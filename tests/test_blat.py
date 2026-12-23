@@ -9,6 +9,7 @@ drive the real asyncio path with tiny shell stand-ins for gfClient/gfPcr.
 from __future__ import annotations
 
 import asyncio
+import os
 import pathlib
 import stat
 import time
@@ -255,3 +256,19 @@ async def test_payload_counts_products_on_the_primary_assembly(tmp_path: pathlib
     assert out["total"] == 2 and out["primary_total"] == 1
     # The primary-assembly product leads (and so drives next_commands), whatever gfPcr's order.
     assert out["results"][0]["alt_or_patch"] is False
+
+
+async def test_cancelled_call_leaves_no_orphan_process(tmp_path: pathlib.Path) -> None:
+    pid_file = tmp_path / "pid"
+    settings = _layout(tmp_path, f"echo $$ > {pid_file}; exec sleep 30")
+    settings.timeout_s = 20
+    task = asyncio.create_task(BlatService(settings).blat("hg38", BRCA1_100, 90, 10))
+    for _ in range(200):
+        if pid_file.exists() and pid_file.read_text().strip():
+            break
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid_file.read_text()), 0)

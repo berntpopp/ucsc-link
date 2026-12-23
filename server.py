@@ -61,9 +61,15 @@ async def _run() -> None:
         if shutdown_task is None or shutdown_task.done():
             shutdown_task = asyncio.create_task(manager.shutdown())
 
-    signal.signal(signal.SIGINT, _signal)
-    if hasattr(signal, "SIGTERM"):
-        signal.signal(signal.SIGTERM, _signal)
+    # Only uvicorn has a graceful stop to request. Under stdio these handlers would swallow
+    # the signal, and a cancelled asyncio run waits for the blocked stdin reader: use the
+    # system defaults, which end the process.
+    if args.transport == "stdio":
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+    else:
+        signal.signal(signal.SIGINT, _signal)
+        if hasattr(signal, "SIGTERM"):
+            signal.signal(signal.SIGTERM, _signal)
 
     try:
         if args.transport == "unified":
